@@ -1,0 +1,723 @@
+{% extends "base.html" %}
+{% block title %}知源引擎 — 资料库{% endblock %}
+
+{% block head_extra %}
+<style>
+    .library-container {
+        animation: fadeIn 0.4s ease-out;
+    }
+
+    .library-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 2rem;
+        flex-wrap: wrap;
+        gap: 1rem;
+    }
+
+    .library-header h2 {
+        margin: 0;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .file-count {
+        color: var(--text-dim);
+        font-size: 1rem;
+        font-weight: 400;
+        background: var(--bg-warm);
+        padding: 0.2rem 0.8rem;
+        border-radius: var(--radius-full);
+    }
+
+    /* ── 搜索框 ── */
+    .library-toolbar {
+        display: flex;
+        gap: 1rem;
+        flex-wrap: wrap;
+        margin-bottom: 1.8rem;
+    }
+
+    .search-input {
+        flex: 1;
+        min-width: 200px;
+        padding: 0.6rem 1.2rem 0.6rem 2.4rem;
+        border: 1px solid var(--border-input);
+        border-radius: var(--radius-full);
+        background: var(--bg-surface);
+        font-family: inherit;
+        font-size: 0.95rem;
+        color: var(--text-primary);
+        outline: none;
+        transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-wrapper {
+        position: relative;
+        flex: 1;
+        min-width: 200px;
+    }
+
+    .search-icon {
+        position: absolute;
+        left: 12px;
+        top: 50%;
+        transform: translateY(-50%);
+        width: 16px;
+        height: 16px;
+        color: var(--text-faint);
+        pointer-events: none;
+    }
+
+    .search-input:focus {
+        border-color: var(--accent-light);
+        box-shadow: var(--shadow-focus);
+    }
+
+    .search-wrapper:focus-within .search-icon {
+        color: var(--accent);
+    }
+
+    .search-input::placeholder {
+        color: var(--text-placeholder);
+    }
+
+    /* ── 上传区域 ── */
+    .upload-area {
+        background: var(--bg-upload-area);
+        border: 2px dashed var(--border-dashed);
+        border-radius: var(--radius-lg);
+        padding: 2.5rem 2rem;
+        text-align: center;
+        margin-bottom: 2.5rem;
+        transition: border-color 0.25s, background 0.25s;
+    }
+
+    .upload-area.dragover {
+        border-color: var(--border-dashed-hover);
+        background: var(--bg-warm-hover);
+    }
+
+    .upload-area .upload-icon {
+        width: 48px;
+        height: 48px;
+        margin: 0 auto 0.8rem auto;
+        display: block;
+        color: var(--accent);
+    }
+
+    .upload-area p {
+        color: var(--text-muted);
+        margin-bottom: 1.2rem;
+    }
+
+    .upload-btn {
+        display: inline-block;
+        background: var(--btn-bg);
+        color: var(--btn-text);
+        padding: 0.7rem 2.2rem;
+        border-radius: var(--radius-full);
+        font-size: 1rem;
+        border: 1px solid var(--btn-border);
+        cursor: pointer;
+        transition: all 0.2s;
+        font-weight: 400;
+    }
+
+    .upload-btn:hover {
+        background: var(--btn-bg-hover);
+        color: var(--text-heading);
+    }
+
+    .upload-btn:disabled,
+    .upload-btn.processing {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    #fileInput {
+        display: none;
+    }
+
+    .upload-status {
+        margin-top: 1rem;
+        font-size: 0.95rem;
+        color: var(--text-muted);
+        min-height: 1.5rem;
+        transition: all 0.3s;
+    }
+
+    .upload-status.success {
+        color: var(--success-text);
+    }
+
+    .upload-status.error {
+        color: var(--error-text);
+    }
+
+    .upload-status .loader {
+        display: inline-block;
+        width: 16px;
+        height: 16px;
+        border: 2px solid var(--border-dashed);
+        border-top-color: var(--accent);
+        border-radius: 50%;
+        animation: spin 1s linear infinite;
+        margin-right: 6px;
+        vertical-align: middle;
+    }
+
+    /* ── 进度条 ── */
+    .upload-progress {
+        margin-top: 1rem;
+        max-width: 400px;
+        margin-left: auto;
+        margin-right: auto;
+    }
+
+    .progress-bar {
+        width: 100%;
+        height: 4px;
+        background: var(--border-input);
+        border-radius: 4px;
+        overflow: hidden;
+    }
+
+    .progress-bar-fill {
+        height: 100%;
+        background: var(--accent);
+        border-radius: 4px;
+        width: 0%;
+        transition: width 0.3s ease;
+    }
+
+    .progress-text {
+        font-size: 0.82rem;
+        color: var(--text-faint);
+        margin-top: 0.3rem;
+    }
+
+    /* ── 文件列表 ── */
+    .file-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1.5rem 0 2.5rem;
+    }
+
+    .file-table th {
+        text-align: left;
+        padding: 0.9rem 0.5rem 0.5rem 0.5rem;
+        font-weight: 450;
+        color: var(--text-muted);
+        border-bottom: 1px solid var(--border-input);
+        font-size: 0.88rem;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+    }
+
+    .file-table td {
+        padding: 1rem 0.5rem;
+        border-bottom: 1px solid var(--border-subtle);
+        vertical-align: middle;
+    }
+
+    .file-table tr:last-child td {
+        border-bottom: none;
+    }
+
+    .file-table tr {
+        transition: background 0.2s;
+    }
+
+    .file-table tbody tr:hover {
+        background: var(--bg-warm);
+    }
+
+    .file-name-cell {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+    }
+
+    .file-icon {
+        flex-shrink: 0;
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        display: inline-block;
+        vertical-align: middle;
+    }
+    .file-icon.type-pdf  { background: #d45b4b; }
+    .file-icon.type-doc  { background: #4a8bc2; }
+    .file-icon.type-data { background: #4a9c6d; }
+    .file-icon.type-other { background: var(--text-faint); }
+
+    .file-name {
+        font-weight: 450;
+        color: var(--text-primary);
+        word-break: break-all;
+    }
+
+    .file-meta {
+        color: var(--text-dim);
+        font-size: 0.9rem;
+    }
+
+    .rag-badge {
+        display: inline-block;
+        background: var(--bg-badge);
+        color: var(--success-text);
+        font-size: 0.72rem;
+        padding: 0.15rem 0.6rem;
+        border-radius: 30px;
+        margin-left: 6px;
+        white-space: nowrap;
+    }
+
+    .file-actions {
+        display: flex;
+        gap: 6px;
+        justify-content: flex-end;
+    }
+
+    .action-btn {
+        background: none;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        padding: 4px 10px;
+        font-size: 0.82rem;
+        cursor: pointer;
+        transition: all 0.2s;
+        color: var(--text-faint);
+    }
+
+    .action-btn:hover {
+        background: var(--bg-warm);
+        border-color: var(--border-input);
+        color: var(--text-primary);
+    }
+
+    .action-btn.delete-btn:hover {
+        background: var(--error-bg);
+        border-color: var(--error-text);
+        color: var(--error-text);
+    }
+
+    /* ── 空状态 ── */
+    .empty-state {
+        text-align: center;
+        padding: 4rem 2rem;
+        background: var(--bg-empty);
+        border-radius: var(--radius-lg);
+        border: 1px solid var(--border-light);
+        color: var(--text-dim);
+    }
+
+    .empty-state .decor-bar {
+        width: 48px;
+        height: 3px;
+        background: var(--accent);
+        border-radius: 2px;
+        margin: 0 auto 1.2rem auto;
+    }
+
+    .empty-state h3 {
+        color: var(--text-muted);
+        margin-bottom: 0.5rem;
+    }
+
+    .empty-state p {
+        color: var(--text-dim);
+        margin-bottom: 0;
+    }
+
+    /* ── 删除确认对话框 ── */
+    .modal-overlay {
+        display: none;
+        position: fixed;
+        inset: 0;
+        background: rgba(0,0,0,0.35);
+        backdrop-filter: blur(4px);
+        z-index: 100;
+        align-items: center;
+        justify-content: center;
+    }
+    .modal-overlay.active {
+        display: flex;
+    }
+    .modal-box {
+        background: var(--bg-body);
+        border: 1px solid var(--border-light);
+        border-radius: var(--radius-lg);
+        padding: 2rem 2.2rem;
+        max-width: 420px;
+        width: 90%;
+        box-shadow: 0 20px 60px rgba(0,0,0,0.15);
+        animation: fadeIn 0.25s ease-out;
+    }
+    .modal-box h3 {
+        margin-bottom: 0.8rem;
+    }
+    .modal-box p {
+        color: var(--text-muted);
+        margin-bottom: 1.5rem;
+    }
+    .modal-actions {
+        display: flex;
+        gap: 0.8rem;
+        justify-content: flex-end;
+    }
+    .modal-btn {
+        padding: 0.6rem 1.6rem;
+        border-radius: var(--radius-full);
+        font-size: 0.95rem;
+        border: 1px solid var(--btn-border);
+        cursor: pointer;
+        transition: all 0.2s;
+        font-family: inherit;
+    }
+    .modal-btn-cancel {
+        background: var(--bg-surface);
+        color: var(--text-primary);
+    }
+    .modal-btn-cancel:hover {
+        background: var(--bg-warm);
+    }
+    .modal-btn-danger {
+        background: var(--error-text);
+        color: white;
+        border-color: var(--error-text);
+    }
+    .modal-btn-danger:hover {
+        opacity: 0.85;
+    }
+    .modal-btn-danger:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+    }
+
+    @media (max-width: 640px) {
+        .file-table th:nth-child(2),
+        .file-table td:nth-child(2) {
+            display: none;
+        }
+        .upload-area {
+            padding: 1.8rem 1.2rem;
+        }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="library-container">
+    <!-- ═══ 上传区域 ═══ -->
+    <div class="upload-area" id="uploadArea">
+        <svg class="upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <p>拖拽文件到此处，或点击下方按钮上传<br>
+        <small style="color: var(--text-faint);">支持 PDF、TXT、Markdown、CSV（最大 100 MB）</small></p>
+        <label class="upload-btn" id="uploadBtnLabel">
+            选择文件
+            <input type="file" id="fileInput" accept=".pdf,.txt,.md,.csv">
+        </label>
+        <div class="upload-status" id="uploadStatus"></div>
+        <div class="upload-progress" id="uploadProgress" style="display:none;">
+            <div class="progress-bar">
+                <div class="progress-bar-fill" id="progressFill"></div>
+            </div>
+            <div class="progress-text" id="progressText">上传中…</div>
+        </div>
+    </div>
+
+    <!-- ═══ 工具栏 ═══ -->
+    <div class="library-toolbar">
+        <div class="search-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="text" class="search-input" id="searchInput"
+                placeholder="搜索文件…" aria-label="搜索文件">
+        </div>
+        <span class="file-count">{{ files|length }} 个文件</span>
+    </div>
+
+    <!-- ═══ 文件列表 ═══ -->
+    {% if files %}
+    <table class="file-table" id="fileTable">
+        <thead>
+            <tr>
+                <th>文件名称</th>
+                <th>大小</th>
+                <th>修改时间</th>
+                <th style="width:60px;"></th>
+            </tr>
+        </thead>
+        <tbody id="fileTableBody">
+            {% for file in files %}
+            <tr data-filename="{{ file.name }}">
+                <td>
+                    <div class="file-name-cell">
+                        <span class="file-icon
+                            {%- if file.name.endswith('.pdf') %} type-pdf
+                            {%- elif file.name.endswith('.md') or file.name.endswith('.txt') %} type-doc
+                            {%- elif file.name.endswith('.csv') %} type-data
+                            {%- else %} type-other
+                            {%- endif %}"></span>
+                        <span class="file-name">{{ file.name }}</span>
+                        {% if file.name.endswith('.pdf') %}
+                        <span class="rag-badge">已索引</span>
+                        {% endif %}
+                    </div>
+                </td>
+                <td class="file-meta">{{ file.size }}</td>
+                <td class="file-meta">{{ file.modified }}</td>
+                <td>
+                    <div class="file-actions">
+                        <button class="action-btn delete-btn" data-filename="{{ file.name }}"
+                            title="删除文件">删除</button>
+                    </div>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% else %}
+    <div class="empty-state">
+        <div class="decor-bar"></div>
+        <h3>暂无资料文件</h3>
+        <p>上传文件后，它们会出现在这里并自动添加到知识库索引。</p>
+    </div>
+    {% endif %}
+
+    <div class="about-block">
+        <h3>关于资料库</h3>
+        <p>
+            上传的 PDF 文档会自动进行文本提取、向量化并加入知识库索引，
+            之后即可在<strong>问答</strong>页面进行检索。支持中文和英文文档。
+        </p>
+        <span class="soft-button">上传即索引</span>
+    </div>
+</div>
+
+<!-- ═══ 删除确认对话框 ═══ -->
+<div class="modal-overlay" id="deleteModal">
+    <div class="modal-box">
+        <h3>确认删除</h3>
+        <p id="deleteModalMsg">确定要删除该文件吗？此操作不可撤销。</p>
+        <div class="modal-actions">
+            <button class="modal-btn modal-btn-cancel" id="deleteCancel">取消</button>
+            <button class="modal-btn modal-btn-danger" id="deleteConfirm">删除</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+(function() {
+    const fileInput = document.getElementById('fileInput');
+    const uploadStatus = document.getElementById('uploadStatus');
+    const uploadProgress = document.getElementById('uploadProgress');
+    const progressFill = document.getElementById('progressFill');
+    const progressText = document.getElementById('progressText');
+    const uploadArea = document.getElementById('uploadArea');
+    const searchInput = document.getElementById('searchInput');
+    const fileTableBody = document.getElementById('fileTableBody');
+
+    // ── 搜索过滤 ──
+    if (searchInput && fileTableBody) {
+        searchInput.addEventListener('input', () => {
+            const q = searchInput.value.toLowerCase().trim();
+            fileTableBody.querySelectorAll('tr').forEach(tr => {
+                const name = tr.dataset.filename || '';
+                tr.style.display = q === '' || name.toLowerCase().includes(q) ? '' : 'none';
+            });
+        });
+    }
+
+    // ── 拖拽上传 ──
+    uploadArea.addEventListener('dragover', (e) => {
+        e.preventDefault();
+        uploadArea.classList.add('dragover');
+    });
+    uploadArea.addEventListener('dragleave', () => {
+        uploadArea.classList.remove('dragover');
+    });
+    uploadArea.addEventListener('drop', (e) => {
+        e.preventDefault();
+        uploadArea.classList.remove('dragover');
+        if (e.dataTransfer.files.length) {
+            uploadFile(e.dataTransfer.files[0]);
+        }
+    });
+
+    fileInput.addEventListener('change', () => {
+        if (fileInput.files.length) {
+            uploadFile(fileInput.files[0]);
+        }
+    });
+
+    // ── 上传文件 ──
+    async function uploadFile(file) {
+        const isPdf = file.name.toLowerCase().endsWith('.pdf');
+        const maxSize = 100 * 1024 * 1024;
+        if (file.size > maxSize) {
+            uploadStatus.className = 'upload-status error';
+            uploadStatus.textContent = '文件超过 100 MB 限制';
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('language', isPdf ? 'Chinese' : 'Chinese');
+
+        uploadStatus.className = 'upload-status';
+        uploadStatus.textContent = '';
+
+        // 显示进度条
+        uploadProgress.style.display = 'block';
+        progressFill.style.width = '0%';
+        progressText.textContent = '准备上传…';
+
+        const btn = document.querySelector('.upload-btn');
+        if (btn) btn.classList.add('processing');
+
+        try {
+            const xhr = new XMLHttpRequest();
+
+            xhr.upload.addEventListener('progress', (e) => {
+                if (e.lengthComputable) {
+                    const pct = Math.round((e.loaded / e.total) * 100);
+                    progressFill.style.width = pct + '%';
+                    progressText.textContent = `上传中 ${pct}%`;
+                }
+            });
+
+            const result = await new Promise((resolve, reject) => {
+                xhr.open('POST', '/upload');
+                xhr.onload = () => {
+                    try {
+                        resolve({ ok: xhr.status >= 200 && xhr.status < 300, data: JSON.parse(xhr.responseText) });
+                    } catch {
+                        reject(new Error('解析响应失败'));
+                    }
+                };
+                xhr.onerror = () => reject(new Error('网络错误'));
+                xhr.send(formData);
+            });
+
+            uploadProgress.style.display = 'none';
+
+            if (result.ok) {
+                const data = result.data;
+                let msg = `"${data.filename}" 上传成功`;
+                if (data.rag_processing) {
+                    if (data.rag_processing.error) {
+                        msg += `，但 RAG 处理失败: ${data.rag_processing.error}`;
+                    } else {
+                        msg += `，已索引 ${data.rag_processing.chunks || '?'} 个文本块`;
+                    }
+                }
+                uploadStatus.className = 'upload-status success';
+                uploadStatus.textContent = msg;
+                setTimeout(() => location.reload(), 1500);
+            } else {
+                uploadStatus.className = 'upload-status error';
+                uploadStatus.textContent = `${result.data.error || '上传失败'}`;
+            }
+        } catch (err) {
+            uploadProgress.style.display = 'none';
+            uploadStatus.className = 'upload-status error';
+            uploadStatus.textContent = `网络错误: ${err.message}`;
+        } finally {
+            if (btn) btn.classList.remove('processing');
+            fileInput.value = '';
+        }
+    }
+
+    // ── 删除文件 ──
+    const deleteModal = document.getElementById('deleteModal');
+    const deleteConfirm = document.getElementById('deleteConfirm');
+    const deleteCancel = document.getElementById('deleteCancel');
+    const deleteModalMsg = document.getElementById('deleteModalMsg');
+    let pendingDelete = null;
+
+    // 点击删除按钮
+    document.querySelectorAll('.delete-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+            pendingDelete = btn.dataset.filename;
+            deleteModalMsg.textContent = `确定要删除 "${pendingDelete}" 吗？此操作不可撤销。`;
+            deleteConfirm.disabled = false;
+            deleteConfirm.textContent = '删除';
+            deleteModal.classList.add('active');
+        });
+    });
+
+    function closeModal() {
+        deleteModal.classList.remove('active');
+        pendingDelete = null;
+    }
+
+    deleteCancel.addEventListener('click', closeModal);
+    deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) closeModal();
+    });
+
+    deleteConfirm.addEventListener('click', async () => {
+        if (!pendingDelete) return;
+        deleteConfirm.disabled = true;
+        deleteConfirm.textContent = '删除中…';
+
+        try {
+            const resp = await fetch('/delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ filename: pendingDelete })
+            });
+            const data = await resp.json();
+
+            if (resp.ok) {
+                // 移除行
+                const row = document.querySelector(`tr[data-filename="${CSS.escape(pendingDelete)}"]`);
+                if (row) row.remove();
+
+                // 更新计数
+                const countSpan = document.querySelector('.file-count');
+                if (countSpan) {
+                    const current = parseInt(countSpan.textContent);
+                    countSpan.textContent = `${current - 1} 个文件`;
+                }
+
+                // 如果列表空了，显示空状态
+                const tbody = document.getElementById('fileTableBody');
+                if (tbody && tbody.children.length === 0) {
+                    const table = document.getElementById('fileTable');
+                    if (table) table.style.display = 'none';
+                    // 插入空状态
+                    const container = document.querySelector('.library-container');
+                    const empty = document.createElement('div');
+                    empty.className = 'empty-state';
+                    empty.innerHTML = `
+                        <div class="decor-bar"></div>
+                        <h3>暂无资料文件</h3>
+                        <p>上传文件后，它们会出现在这里并自动添加到知识库索引。</p>
+                    `;
+                    if (table) table.after(empty);
+                }
+
+                uploadStatus.className = 'upload-status success';
+                uploadStatus.textContent = `"${pendingDelete}" 已删除`;
+                closeModal();
+            } else {
+                uploadStatus.className = 'upload-status error';
+                uploadStatus.textContent = `${data.error || '删除失败'}`;
+                closeModal();
+            }
+        } catch (err) {
+            uploadStatus.className = 'upload-status error';
+            uploadStatus.textContent = `网络错误: ${err.message}`;
+            closeModal();
+        }
+    });
+})();
+</script>
+{% endblock %}

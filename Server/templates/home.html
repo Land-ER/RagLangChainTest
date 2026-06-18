@@ -1,0 +1,149 @@
+{% extends "base.html" %}
+{% block title %}知源引擎 — 用对话探索知识{% endblock %}
+
+{% block head_extra %}
+<style>
+    .hero {
+        margin: 1.5rem 0 3rem 0;
+        animation: fadeIn 0.6s ease-out;
+    }
+    .hero h1 {
+        font-size: 3rem;
+        margin-bottom: 1rem;
+        font-weight: 380;
+        letter-spacing: -0.02em;
+    }
+    .hero .subhead {
+        font-size: 1.35rem;
+        color: var(--text-muted);
+        margin-bottom: 2.2rem;
+        max-width: 90%;
+    }
+    .hero-desc {
+        font-size: 1.15rem;
+        max-width: 85%;
+        color: var(--text-body);
+        line-height: 1.8;
+    }
+    .feature-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+        gap: 1.5rem;
+        margin: 3rem 0;
+    }
+    .feature-card {
+        background: var(--bg-card);
+        border-radius: var(--radius-lg);
+        padding: 2rem 1.5rem;
+        border: 1px solid var(--border-light);
+        transition: transform 0.25s, box-shadow 0.25s, background 0.25s;
+    }
+    .feature-card:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-card-hover);
+        background: var(--bg-warm-hover);
+    }
+    .feature-card h3 {
+        margin-top: 0.5rem;
+        margin-bottom: 0.8rem;
+    }
+    .feature-card h3::before {
+        content: '';
+        display: inline-block;
+        width: 4px;
+        height: 18px;
+        background: var(--accent);
+        border-radius: 2px;
+        margin-right: 10px;
+        vertical-align: middle;
+    }
+    .feature-card p {
+        color: var(--text-muted);
+        margin-bottom: 0;
+        font-size: 0.98rem;
+    }
+    .cta-block {
+        text-align: center;
+        margin: 3.5rem 0 2rem;
+    }
+    .cta-button {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--btn-bg);
+        color: var(--btn-text);
+        padding: 1rem 3rem;
+        border-radius: var(--radius-full);
+        font-size: 1.25rem;
+        font-weight: 400;
+        border: 1px solid var(--btn-border);
+        transition: all 0.25s;
+        text-decoration: none;
+        border-bottom: none;
+    }
+    .cta-button:hover {
+        background: var(--btn-bg-hover);
+        color: var(--text-heading);
+        border-bottom: none;
+        transform: scale(1.03);
+    }
+    .cta-arrow {
+        width: 20px;
+        height: 20px;
+        transition: transform 0.25s;
+    }
+    .cta-button:hover .cta-arrow {
+        transform: translateX(4px);
+    }
+
+    @media (max-width: 640px) {
+        .hero h1 { font-size: 2.2rem; }
+        .hero .subhead { font-size: 1.1rem; max-width: 100%; }
+        .hero-desc { max-width: 100%; }
+        .feature-grid { gap: 1rem; }
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>用对话探索知识</h1>
+    <div class="subhead">
+        向 AI 提问，获取深度解答。<br>简单、优雅、智能。
+    </div>
+    <p class="hero-desc">
+        知源引擎是一个基于大语言模型的知识问答平台。无论是学术问题、技术难点还是日常好奇，都可以在这里找到启发性的回答。
+    </p>
+</section>
+
+<div class="feature-grid">
+    <div class="feature-card">
+        <h3>智能问答</h3>
+        <p>连接先进模型，理解复杂问题，提供准确、详尽的回答。</p>
+    </div>
+    <div class="feature-card">
+        <h3>即时响应</h3>
+        <p>快速获得回复，无需等待。支持连续对话，让交流更自然。</p>
+    </div>
+    <div class="feature-card">
+        <h3>知识库集成</h3>
+        <p>上传 PDF 文档自动索引，让 AI 基于你的资料回答，精准可靠。</p>
+    </div>
+</div>
+
+<div class="about-block">
+    <h3>关于知源引擎</h3>
+    <p>
+        基于最新的自然语言处理技术，知源引擎能够理解上下文，提供富有洞见的回复。
+        支持上传 PDF、TXT、Markdown 等文档，自动构建知识库索引，让 AI 的回答基于你的私有资料。
+    </p>
+    <span class="soft-button">持续进化中</span>
+</div>
+
+<div class="cta-block">
+    <a href="/chat" class="cta-button">
+        开始提问
+        <svg class="cta-arrow" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+    </a>
+</div>
+{% endblock %}

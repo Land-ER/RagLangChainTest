@@ -1,0 +1,14 @@
+pdfminer.six
+nltk==3.9.1
+chromadb==0.5.5
+langchain==0.2.14
+langchain-openai==0.1.22
+langchain-chroma==0.1.2
+langchain-community>=0.2.0
+python-dotenv>=1.0.0
+python-multipart>=0.0.9
+PyMuPDF>=1.23.0
+Pillow>=10.0.0
+
+# 可选：重排序模式（需手动安装，~500MB）
+# sentence-transformers>=3.0.0
